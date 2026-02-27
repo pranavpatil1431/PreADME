@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pre-ADME Gene–Drug Suitability Software</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+
+        /* ── Header ── */
+        .header {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding: 18px 40px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .header .dna-icon { font-size: 32px; }
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #00f0ff, #7b61ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header .subtitle {
+            font-size: 12px;
+            color: #888;
+            margin-left: auto;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* ── Page Container ── */
+        .page { display: none; animation: fadeIn 0.5s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        /* ── Page 1: Patient Form ── */
+        .form-card {
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 50px 45px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+        .form-card h2 {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+        .form-card .form-desc {
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 35px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group.full { grid-column: 1 / -1; }
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .form-group input, .form-group select {
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 12px;
+            padding: 14px 18px;
+            font-size: 15px;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s;
+            outline: none;
+        }
+        .form-group input:focus, .form-group select:focus {
+            border-color: #7b61ff;
+            box-shadow: 0 0 0 3px rgba(123,97,255,0.2);
+        }
+        .form-group select option { background: #1e1b3a; color: #fff; }
+        .form-group input::placeholder { color: #555; }
+
+        .disease-select-area {
+            margin-top: 10px;
+        }
+        .disease-select-area label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: block;
+            margin-bottom: 12px;
+        }
+        .disease-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .disease-option {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 14px 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .disease-option:hover { background: rgba(123,97,255,0.1); border-color: rgba(123,97,255,0.3); }
+        .disease-option.selected {
+            background: rgba(123,97,255,0.15);
+            border-color: #7b61ff;
+            box-shadow: 0 0 0 2px rgba(123,97,255,0.2);
+        }
+        .disease-option .radio {
+            width: 20px; height: 20px;
+            border: 2px solid #555;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+        .disease-option.selected .radio {
+            border-color: #7b61ff;
+        }
+        .disease-option.selected .radio::after {
+            content: '';
+            width: 10px; height: 10px;
+            background: #7b61ff;
+            border-radius: 50%;
+        }
+        .disease-option .disease-name { font-size: 14px; font-weight: 500; color: #ccc; }
+        .disease-option.selected .disease-name { color: #fff; }
+
+        .btn {
+            padding: 16px 40px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Inter', sans-serif;
+            letter-spacing: 0.5px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #7b61ff, #00b4d8);
+            color: #fff;
+            box-shadow: 0 8px 30px rgba(123,97,255,0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(123,97,255,0.5);
+        }
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.08);
+            color: #ccc;
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+        .btn-secondary:hover { background: rgba(255,255,255,0.12); color: #fff; }
+        .btn-row { display: flex; justify-content: flex-end; margin-top: 30px; gap: 14px; }
+
+        /* ── Page 2: Results ── */
+        .patient-summary {
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 24px 30px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+        .patient-avatar {
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #7b61ff, #00b4d8);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 26px; font-weight: 700; color: #fff;
+            flex-shrink: 0;
+        }
+        .patient-info h3 { font-size: 20px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+        .patient-meta { display: flex; gap: 20px; flex-wrap: wrap; }
+        .patient-meta span { font-size: 13px; color: #999; }
+        .patient-meta span b { color: #bbb; font-weight: 500; }
+
+        .result-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 6px;
+        }
+        .result-subtitle { font-size: 14px; color: #888; margin-bottom: 28px; }
+
+        .gene-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 22px 28px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: all 0.3s;
+        }
+        .gene-card:hover {
+            background: rgba(255,255,255,0.08);
+            transform: translateX(4px);
+        }
+
+        .traffic-light {
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            font-size: 22px;
+            position: relative;
+        }
+        .traffic-light.green {
+            background: radial-gradient(circle, #00ff88 0%, #00cc6a 60%, transparent 100%);
+            box-shadow: 0 0 20px rgba(0,255,136,0.5), 0 0 40px rgba(0,255,136,0.2);
+            animation: pulseGreen 2s ease-in-out infinite;
+        }
+        .traffic-light.red {
+            background: radial-gradient(circle, #ff4444 0%, #cc0000 60%, transparent 100%);
+            box-shadow: 0 0 20px rgba(255,68,68,0.5), 0 0 40px rgba(255,68,68,0.2);
+            animation: pulseRed 2s ease-in-out infinite;
+        }
+        @keyframes pulseGreen {
+            0%, 100% { box-shadow: 0 0 20px rgba(0,255,136,0.5), 0 0 40px rgba(0,255,136,0.2); }
+            50% { box-shadow: 0 0 30px rgba(0,255,136,0.7), 0 0 60px rgba(0,255,136,0.3); }
+        }
+        @keyframes pulseRed {
+            0%, 100% { box-shadow: 0 0 20px rgba(255,68,68,0.5), 0 0 40px rgba(255,68,68,0.2); }
+            50% { box-shadow: 0 0 30px rgba(255,68,68,0.7), 0 0 60px rgba(255,68,68,0.3); }
+        }
+
+        .gene-info { flex: 1; }
+        .gene-name {
+            font-size: 18px;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 1px;
+        }
+        .gene-name.suit { color: #00ff88; }
+        .gene-name.notsuit { color: #ff4444; }
+        .gene-status {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 2px;
+        }
+        .gene-status.suit { color: #00cc6a; }
+        .gene-status.notsuit { color: #cc3333; }
+
+        .side-effect {
+            background: rgba(255,68,68,0.1);
+            border: 1px solid rgba(255,68,68,0.2);
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-size: 13px;
+            color: #ff6b6b;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .side-effect::before { content: '⚠'; font-size: 14px; }
+
+        .section-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 30px 0 20px;
+        }
+        .section-divider .line { flex: 1; height: 1px; background: rgba(255,255,255,0.1); }
+        .section-divider span {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            padding: 6px 16px;
+            border-radius: 20px;
+        }
+        .section-divider.green span { color: #00ff88; background: rgba(0,255,136,0.08); }
+        .section-divider.red span { color: #ff4444; background: rgba(255,68,68,0.08); }
+
+        .drug-header {
+            background: linear-gradient(135deg, rgba(123,97,255,0.15), rgba(0,180,216,0.1));
+            border: 1px solid rgba(123,97,255,0.2);
+            border-radius: 16px;
+            padding: 24px 30px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .drug-icon {
+            width: 56px; height: 56px;
+            background: linear-gradient(135deg, #7b61ff, #00b4d8);
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px;
+            flex-shrink: 0;
+        }
+        .drug-details h3 { font-size: 22px; font-weight: 700; color: #fff; }
+        .drug-details .drug-disease { font-size: 14px; color: #999; margin-top: 2px; }
+
+        /* Responsive */
+        @media (max-width: 700px) {
+            .form-row { grid-template-columns: 1fr; }
+            .disease-grid { grid-template-columns: 1fr; }
+            .form-card { padding: 30px 20px; }
+            .gene-card { flex-direction: column; align-items: flex-start; }
+            .patient-summary { flex-direction: column; text-align: center; }
+            .patient-meta { justify-content: center; }
+        }
+
+        .error-msg { color: #ff6b6b; font-size: 13px; margin-top: 4px; display: none; }
+
+        /* Summary stats */
+        .stats-row {
+            display: flex; gap: 14px; margin-bottom: 28px;
+        }
+        .stat-box {
+            flex: 1;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 14px;
+            padding: 18px 20px;
+            text-align: center;
+        }
+        .stat-box .stat-num { font-size: 28px; font-weight: 800; }
+        .stat-box .stat-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+        .stat-box.green-stat .stat-num { color: #00ff88; }
+        .stat-box.red-stat .stat-num { color: #ff4444; }
+        .stat-box.total-stat .stat-num { color: #7b61ff; }
+
+        .footer {
+            text-align: center;
+            padding: 30px;
+            font-size: 12px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <span class="dna-icon">🧬</span>
+        <h1>Pre-ADME Gene–Drug Suitability</h1>
+        <span class="subtitle">AI-Powered Screening</span>
+    </div>
+
+    <!-- ==================== PAGE 1: Patient Info ==================== -->
+    <div id="page1" class="page active">
+        <div class="container">
+            <div class="form-card">
+                <h2>Patient Information</h2>
+                <p class="form-desc">Enter the patient details below to begin gene–drug compatibility screening.</p>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Patient Name</label>
+                        <input type="text" id="patientName" placeholder="e.g. Pranav Sharma" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Age (years)</label>
+                        <input type="number" id="patientAge" placeholder="e.g. 34" min="1" max="120" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Weight (kg)</label>
+                        <input type="number" id="patientWeight" placeholder="e.g. 68" min="1" max="300" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Gender</label>
+                        <select id="patientGender">
+                            <option value="" disabled selected>Select gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="disease-select-area">
+                    <label>Select Disease / Condition</label>
+                    <div class="disease-grid" id="diseaseGrid">
+                        <!-- filled by JS -->
+                    </div>
+                </div>
+
+                <p class="error-msg" id="formError">Please fill in all fields and select a disease.</p>
+
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="analyzeBtn" onclick="goToResults()">
+                        Analyze Compatibility →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PAGE 2: Results ==================== -->
+    <div id="page2" class="page">
+        <div class="container">
+
+            <!-- Patient Summary -->
+            <div class="patient-summary">
+                <div class="patient-avatar" id="avatarInitial">P</div>
+                <div class="patient-info">
+                    <h3 id="summaryName">—</h3>
+                    <div class="patient-meta">
+                        <span>Age: <b id="summaryAge">—</b></span>
+                        <span>Weight: <b id="summaryWeight">—</b> kg</span>
+                        <span>Gender: <b id="summaryGender">—</b></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Drug Header -->
+            <div class="drug-header">
+                <div class="drug-icon">💊</div>
+                <div class="drug-details">
+                    <h3 id="drugTitle">—</h3>
+                    <div class="drug-disease" id="diseaseTitle">—</div>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-row">
+                <div class="stat-box total-stat">
+                    <div class="stat-num" id="totalGenes">6</div>
+                    <div class="stat-label">Total Genes</div>
+                </div>
+                <div class="stat-box green-stat">
+                    <div class="stat-num" id="suitCount">3</div>
+                    <div class="stat-label">Suitable</div>
+                </div>
+                <div class="stat-box red-stat">
+                    <div class="stat-num" id="notSuitCount">3</div>
+                    <div class="stat-label">Not Suitable</div>
+                </div>
+            </div>
+
+            <!-- Gene Results -->
+            <div id="geneResults"></div>
+
+            <div class="btn-row" style="margin-top: 36px;">
+                <button class="btn btn-secondary" onclick="goBack()">← Back to Patient</button>
+                <button class="btn btn-primary" onclick="window.print()">🖨 Print Report</button>
+            </div>
+        </div>
+        <div class="footer">Pre-ADME Gene–Drug Suitability Software &bull; AI-Based Screening Before ADME &bull; Drug–Gene Compatibility Decision Support</div>
+    </div>
+
+    <script>
+    // ─────── DATABASE ───────
+    const DATABASE = {
+        "Acute Coronary Syndrome": {
+            drug: "Clopidogrel",
+            suit: ["P2RY12", "CES1", "CYP3A4"],
+            notSuit: [
+                { gene: "CYP2C19", sideEffect: "Heart attack, sudden death" },
+                { gene: "ABCB1", sideEffect: "Recurrent MI" },
+                { gene: "ITGB3", sideEffect: "Clot formation" }
+            ]
+        },
+        "Epilepsy": {
+            drug: "Phenytoin",
+            suit: ["SCN1A", "GABRA1", "KCNQ2"],
+            notSuit: [
+                { gene: "CYP2C9", sideEffect: "CNS toxicity, coma" },
+                { gene: "ABCB1", sideEffect: "Brain overload" },
+                { gene: "CACNA1H", sideEffect: "Seizure worsening" }
+            ]
+        },
+        "Major Depressive Disorder": {
+            drug: "Amitriptyline",
+            suit: ["SLC6A4", "HTR2A", "BDNF"],
+            notSuit: [
+                { gene: "CYP2D6", sideEffect: "Fatal arrhythmia" },
+                { gene: "KCNE1", sideEffect: "Cardiac arrest" },
+                { gene: "ABCB1", sideEffect: "CNS toxicity" }
+            ]
+        },
+        "Type-2 Diabetes": {
+            drug: "Metformin",
+            suit: ["AMPK", "GLUT4", "MATE1"],
+            notSuit: [
+                { gene: "OCT2", sideEffect: "Lactic acidosis" },
+                { gene: "ND1", sideEffect: "Metabolic collapse" },
+                { gene: "SLC22A3", sideEffect: "Drug accumulation" }
+            ]
+        },
+        "Breast Cancer": {
+            drug: "Tamoxifen",
+            suit: ["ESR1", "FOXA1", "GATA3"],
+            notSuit: [
+                { gene: "CYP2D6", sideEffect: "Cancer progression" },
+                { gene: "ABCB1", sideEffect: "Drug resistance" },
+                { gene: "AKT1", sideEffect: "Metastasis" }
+            ]
+        },
+        "Severe Asthma / COPD": {
+            drug: "Theophylline",
+            suit: ["ADORA2A", "PDE4D", "IL10"],
+            notSuit: [
+                { gene: "CYP1A2", sideEffect: "Seizures, cardiac arrest" },
+                { gene: "RYR2", sideEffect: "Fatal arrhythmia" },
+                { gene: "ABCB1", sideEffect: "Toxicity" }
+            ]
+        },
+        "Rheumatoid Arthritis": {
+            drug: "Methotrexate",
+            suit: ["DHFR", "ATIC", "SLCO1B1"],
+            notSuit: [
+                { gene: "MTHFR", sideEffect: "Bone marrow suppression" },
+                { gene: "ABCC2", sideEffect: "Liver failure" },
+                { gene: "TPMT", sideEffect: "Myelosuppression" }
+            ]
+        },
+        "Schizophrenia": {
+            drug: "Risperidone",
+            suit: ["DRD2", "HTR2A", "COMT"],
+            notSuit: [
+                { gene: "CYP2D6", sideEffect: "EPS (Extrapyramidal symptoms)" },
+                { gene: "KCNS3", sideEffect: "Movement disorder" },
+                { gene: "ABCB1", sideEffect: "Neurotoxicity" }
+            ]
+        },
+        "Tuberculosis": {
+            drug: "Isoniazid",
+            suit: ["NAT2", "GSTM1", "SOD2"],
+            notSuit: [
+                { gene: "CYP2E1", sideEffect: "Hepatotoxicity" },
+                { gene: "UGT1A1", sideEffect: "Liver failure" },
+                { gene: "ALDH2", sideEffect: "Neurotoxicity" }
+            ]
+        },
+        "Chronic Kidney Disease": {
+            drug: "Vancomycin",
+            suit: ["SLC22A8", "KIM1", "UMOD"],
+            notSuit: [
+                { gene: "ABCB1", sideEffect: "Nephrotoxicity" },
+                { gene: "NPHP1", sideEffect: "Renal damage" },
+                { gene: "CYP3A5", sideEffect: "Renal failure" }
+            ]
+        }
+    };
+
+    let selectedDisease = null;
+
+    // ─────── Build Disease Grid ───────
+    function buildDiseaseGrid() {
+        const grid = document.getElementById('diseaseGrid');
+        const diseases = Object.keys(DATABASE);
+        grid.innerHTML = diseases.map(d => `
+            <div class="disease-option" data-disease="${d}" onclick="selectDisease(this, '${d}')">
+                <div class="radio"></div>
+                <div class="disease-name">${d}<br><small style="color:#777;font-size:11px;">Drug: ${DATABASE[d].drug}</small></div>
+            </div>
+        `).join('');
+    }
+
+    function selectDisease(el, disease) {
+        document.querySelectorAll('.disease-option').forEach(o => o.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedDisease = disease;
+    }
+
+    // ─────── Validation & Navigate ───────
+    function goToResults() {
+        const name = document.getElementById('patientName').value.trim();
+        const age = document.getElementById('patientAge').value.trim();
+        const weight = document.getElementById('patientWeight').value.trim();
+        const gender = document.getElementById('patientGender').value;
+        const errEl = document.getElementById('formError');
+
+        if (!name || !age || !weight || !gender || !selectedDisease) {
+            errEl.style.display = 'block';
+            return;
+        }
+        errEl.style.display = 'none';
+
+        // Populate Page 2
+        document.getElementById('summaryName').textContent = name;
+        document.getElementById('summaryAge').textContent = age;
+        document.getElementById('summaryWeight').textContent = weight;
+        document.getElementById('summaryGender').textContent = gender;
+        document.getElementById('avatarInitial').textContent = name.charAt(0).toUpperCase();
+
+        const data = DATABASE[selectedDisease];
+        document.getElementById('drugTitle').textContent = data.drug;
+        document.getElementById('diseaseTitle').textContent = selectedDisease;
+
+        const suitLen = data.suit.length;
+        const notLen = data.notSuit.length;
+        document.getElementById('totalGenes').textContent = suitLen + notLen;
+        document.getElementById('suitCount').textContent = suitLen;
+        document.getElementById('notSuitCount').textContent = notLen;
+
+        // Build gene cards
+        let html = '';
+
+        // Suitable
+        html += `<div class="section-divider green"><div class="line"></div><span>✅ Suitable Genes</span><div class="line"></div></div>`;
+        data.suit.forEach(g => {
+            html += `
+            <div class="gene-card">
+                <div class="traffic-light green">✓</div>
+                <div class="gene-info">
+                    <div class="gene-name suit">${g}</div>
+                    <div class="gene-status suit">Compatible — No risk detected</div>
+                </div>
+            </div>`;
+        });
+
+        // Not Suitable
+        html += `<div class="section-divider red"><div class="line"></div><span>🚫 Not Suitable Genes</span><div class="line"></div></div>`;
+        data.notSuit.forEach(item => {
+            html += `
+            <div class="gene-card">
+                <div class="traffic-light red">✗</div>
+                <div class="gene-info">
+                    <div class="gene-name notsuit">${item.gene}</div>
+                    <div class="gene-status notsuit">Incompatible — Risk identified</div>
+                </div>
+                <div class="side-effect">${item.sideEffect}</div>
+            </div>`;
+        });
+
+        document.getElementById('geneResults').innerHTML = html;
+
+        // Switch pages
+        document.getElementById('page1').classList.remove('active');
+        document.getElementById('page2').classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goBack() {
+        document.getElementById('page2').classList.remove('active');
+        document.getElementById('page1').classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Init
+    buildDiseaseGrid();
+    </script>
+</body>
+</html>
